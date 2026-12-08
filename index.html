@@ -818,6 +818,27 @@ textarea::placeholder{color:var(--muted)}
       `Wi-Fi: ${d.wifiOn === true ? "yoqilgan" : d.wifiOn === false ? "o'chiq" : "noma'lum"}` + warnBlock(d.warnings);
   }
 
+  function fmtPhoneCleanup(d) {
+    return `🧹 **Telefon tozalandi**
+` +
+      (d.ramBefore ? `RAM (oldin): ${bar(d.ramBefore.percent)} (${d.ramBefore.free} bo'sh)\n` : "") +
+      (d.ramAfter ? `RAM (keyin): ${bar(d.ramAfter.percent)} (${d.ramAfter.free} bo'sh)\n` : "") +
+      (d.freedRam ? `Bo'shatildi: ~${d.freedRam} RAM\n` : "") +
+      `Keshlar: ${d.cacheTrimmed ? "tozalandi ✅" : "tozalanmadi ⚠"}\n` +
+      (d.steps || []).map((s) => `• ${s.step}: ${s.ok ? "✅" : "❌ " + (s.note || "")}`).join("\n");
+  }
+
+  async function phoneCleanupRun() {
+    const st = await agentStatus(true);
+    if (!st.reachable || !st.authed) return { reply: "📱 Telefonni tozalash uchun kompyuter agenti kerak (ADB bilan ulang).\n" + AGENT_MISSING };
+    const adbInfo = st.adb;
+    if (!(adbInfo && adbInfo.installed && adbInfo.devices.some((d) => d.state === "device")))
+      return { reply: "📱 Telefon ADB orqali topilmadi: USB bilan ulang, «USB debugging»ni yoqing va ekrandagi ruxsatni tasdiqlang." };
+    const r = await agentRun("phone", "cleanup");
+    if (r.ok && r.data) return { reply: fmtPhoneCleanup(r.data) };
+    return { reply: "📱 ⚠ " + (r.msg || "Tozalash bajarilmadi.") };
+  }
+
   async function browserDiag() {
     const n = navigator, w = [];
     const L = [`${IS_MOBILE ? "📱" : "🖥"} **Shu qurilma (brauzer orqali)**`];
@@ -1024,6 +1045,21 @@ textarea::placeholder{color:var(--muted)}
     }
     const need = () => IS_MOBILE ? { reply: "📱 Bu amal faqat kompyuterdagi Aurius orqali (ADB bilan ulangan telefonda) ishlaydi. Brauzer telefonning tizim sozlamalarini boshqara olmaydi." } : null;
 
+    if (/(tozala|tozalash|tezkorlashtir|bo'shat|bushat|optimalla|RAM bo'shat)/.test(low)) {
+      if (IS_MOBILE) return { reply: "📱 Telefonni tozalash faqat kompyuterdagi Aurius orqali (ADB bilan ulangan telefonda) ishlaydi." };
+      return phoneCleanupRun();
+    }
+    if ((m = low.match(/(?:o'rnats?|o'rnat|install|uknat)\s+(?:qil\s+)?(.+?)(?:\s+ilova(?:sini|ni)?)?$/))) {
+      const nm = clean(m[1], "telefon|telefonda|telefonga|telefona|ilova|ilovani|ilovasini|o'rnatish|uchun");
+      if (nm) {
+        if (IS_MOBILE) {
+          const pkg = { telegram: "org.telegram.messenger", whatsapp: "com.whatsapp", youtube: "com.google.android.youtube", instagram: "com.instagram.android", tiktok: "com.zhiliaoapp.musically", spotify: "com.spotify.music" }[nm];
+          if (pkg) { location.href = "market://details?id=" + pkg; return { reply: `🏪 Play Market'da "${nm}" ochildi - "O'rnatish" tugmasini bosasiz.` }; }
+          return { reply: `📱 Brauzer Play Market'dan "${nm}" ilovasini topa olmadi. Mashhurlari: telegram, whatsapp, youtube, instagram, tiktok, spotify.` };
+        }
+        return R(await agentRun("phone", "install", { name: nm }));
+      }
+    }
     if (/(bosh ekran|\bhome\b|uyga qayt)/.test(low)) return need() || R(await agentRun("phone", "key", { key: "home" }));
     if (/\borqaga\b/.test(low)) return need() || R(await agentRun("phone", "key", { key: "orqaga" }));
     if (/(so'nggi ilovalar|oxirgi ilovalar|recent)/.test(low)) return need() || R(await agentRun("phone", "key", { key: "recent" }));
@@ -1053,6 +1089,8 @@ textarea::placeholder{color:var(--muted)}
     "• `kompyuterda word och`, `telegram och` - kompyuter ilovalari (agent kerak)\n" +
     "• `telefonda whatsapp och` - telefon ilovalari (telefonning o'zida yoki kompyuter+ADB orqali)\n" +
     "• Telefonda: `fonarik yoq`, `vibratsiya`, `joylashuv`, `qo'ng'iroq qil +998...`, `sms +998... salom`\n" +
+    "• `telefonda telegram o'rnat` - Play Market orqali ilova o'rnatish\n" +
+    "• `telefonni tozala` - fon ilovalarni yopish, kesh va RAM tozalash (kompyuter+ADB kerak)\n" +
     "• Kompyuter + ADB: `telefon skrinshot`, `telefon orqaga`, `telefon bosh ekran`, `telefon ovozini ko'tar`, " +
     "`telefon wifi o'chir`, `telefon yorqinlik 50`, `telefon pastga surish`, `telefon yoz: salom`\n" +
     "Sozlash: ⚙ Sozlamalar > Agent (README'dagi «Qurilmani boshqarish» bo'limi).";

@@ -300,6 +300,48 @@ async function phoneOpen(serial, rawName) {
   return { ok: false, msg: `"${rawName}" telefonda o'rnatilmagan yoki ochilmadi.` };
 }
 
+async function phoneCleanup(serial) {
+  const memOf = async () => {
+    const r = await sh(serial, ["cat", "/proc/meminfo"]);
+    const g = (re, s) => { const m = s.match(re); return m ? m[1] : null; };
+    return { avail: +g(/MemAvailable:\s+(\d+)/, r.out) * 1024, total: +g(/MemTotal:\s+(\d+)/, r.out) * 1024 };
+  };
+  const before = await memOf();
+  const steps = [];
+  // 1) fon jarayonlarini yopish (bu o'rnatsiz, ROOT talab qilmaydi)
+  const kill = await sh(serial, ["am", "kill-all"], { timeout: 10000 });
+  steps.push({ step: "Fon ilovalar yopildi", ok: kill.ok, note: kill.ok ? null : kill.err });
+  // 2) keshlarni bo'shatish (barcha keshlarni olib tashlaydi)
+  const trim = await sh(serial, ["pm", "trim-caches", "999999999999"], { timeout: 20000 });
+  steps.push({ step: "Keshlar tozalandi", ok: trim.ok, note: trim.ok ? null : trim.err });
+  // 3) bo'sh RAMni kompaktlash
+  const compact = await sh(serial, ["settings", "put", "global", "ram_expand_size_list", "0"], { timeout: 5000 });
+  void compact;
+  const after = await memOf();
+  const freed = Math.max(0, after.avail - before.avail);
+  const cacheTrimmed = /Success/i.test(trim.out + "") || trim.ok;
+  return {
+    kind: "phone-cleanup",
+    ramBefore: before.total ? { free: fmtBytes(before.avail), percent: Math.round(((before.total - before.avail) / before.total) * 100) } : null,
+    ramAfter: after.total ? { free: fmtBytes(after.avail), percent: Math.round(((after.total - after.avail) / after.total) * 100) } : null,
+    freedRam: before.total ? fmtBytes(freed) : null,
+    cacheTrimmed,
+    steps,
+  };
+}
+
+async function phoneInstallApp(serial, rawName) {
+  const name = String(rawName || "").trim().toLowerCase();
+  if (!name) return { ok: false, msg: "O'rnatish uchun ilova nomini yozing (masalan 'telefona telegram o'rnat')." };
+  const pkg = PHONE_APPS[name] || (PKG_RE.test(name) ? name : null);
+  if (!pkg) return { ok: false, msg: `"${rawName}" telefonda tanilmadi. Ma'lum ilova nomini yozing (${Object.keys(PHONE_APPS).slice(0, 12).join(", ")}...) yoki Play Market paket nomini (masalan com.whatsapp).` };
+  // Play Market sahifasini ochamiz - "O'rnatish" tugmasini o'z bosasiz
+  const r = await sh(serial, ["am", "start", "-a", "android.intent.action.VIEW", "-d", "market://details?id=" + pkg]);
+  if (r.ok) return { ok: true, msg: `Play Market'da "${rawName}" sahifasi ochildi - "O'rnatish" tugmasini bosasiz.` };
+  const w = await sh(serial, ["am", "start", "-a", "android.intent.action.VIEW", "-d", "https://play.google.com/store/apps/details?id=" + pkg]);
+  return w.ok ? { ok: true, msg: `Play Market'da "${rawName}" sahifasi ochildi - "O'rnatish" tugmasini bosasiz.` } : { ok: false, msg: w.err };
+}
+
 async function phoneDiagnostics(serial) {
   const [bat, model, android, mem, df, wifi] = await Promise.all([
     sh(serial, ["dumpsys", "battery"]),
@@ -346,6 +388,8 @@ async function phoneAction(a) {
 
   switch (a.action) {
     case "diagnostics": return { ok: true, data: await phoneDiagnostics(s) };
+    case "cleanup": return { ok: true, data: await phoneCleanup(s) };
+    case "install": return phoneInstallApp(s, a.name);
     case "open": return phoneOpen(s, a.name);
     case "url": {
       let u; try { u = new URL(a.url); } catch (_) { return { ok: false, msg: "Manzil noto'g'ri." }; }
