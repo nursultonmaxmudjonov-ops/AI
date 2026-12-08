@@ -1,0 +1,1416 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<title>Aurius AI</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" content="#0a0f1c">
+<meta name="description" content="Aurius - Nursulton Maxmudjonov yaratgan shaxsiy AI yordamchi">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon.svg">
+<style>
+:root{
+  --bg:#0a0f1c;--panel:#0f172a;--card:#172036;--card-hover:#1e2942;--border:#24324d;
+  --text:#e2e8f0;--muted:#7c8aa5;--accent:#38bdf8;--violet:#8b5cf6;--green:#34d399;
+  --red:#f43f5e;--amber:#fbbf24;
+  --sb:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-top,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--text);
+  font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;overflow:hidden}
+button{font-family:inherit;cursor:pointer}
+
+.aurora{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+.blob{position:absolute;width:55vmax;height:55vmax;border-radius:50%;filter:blur(95px);opacity:.26}
+.b1{background:#2563eb;top:-20vmax;left:-15vmax;animation:drift1 26s ease-in-out infinite alternate}
+.b2{background:#7c3aed;bottom:-22vmax;right:-18vmax;animation:drift2 30s ease-in-out infinite alternate}
+@keyframes drift1{to{transform:translate(18vmax,12vmax) scale(1.15)}}
+@keyframes drift2{to{transform:translate(-16vmax,-10vmax) scale(1.1)}}
+
+.layout{position:relative;z-index:1;height:100vh;height:100dvh;display:flex;overflow:hidden}
+
+.sidebar{width:285px;background:rgba(15,23,42,.9);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  border-right:1px solid var(--border);display:flex;flex-direction:column;transition:transform .28s cubic-bezier(.2,.8,.2,1);
+  z-index:20;flex:none}
+.sb-top{padding:calc(14px + var(--st)) 14px 12px;border-bottom:1px solid var(--border);display:flex;gap:8px;align-items:center}
+.new-chat-btn{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:11px 14px;
+  border-radius:14px;border:1px solid rgba(56,189,248,.35);background:linear-gradient(135deg,rgba(37,99,235,.25),rgba(124,58,237,.25));
+  color:#fff;font-weight:600;font-size:14px;transition:.2s}
+.new-chat-btn:hover{border-color:var(--accent);box-shadow:0 0 18px rgba(56,189,248,.2)}
+.sb-close{display:none;width:38px;height:38px;border-radius:12px;border:1px solid var(--border);background:var(--card);color:var(--text)}
+
+.chat-list{flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:5px}
+.chat-list::-webkit-scrollbar{width:5px}
+.chat-list::-webkit-scrollbar-thumb{background:var(--border);border-radius:5px}
+.chat-item{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:12px;border:1px solid transparent;
+  background:transparent;color:var(--text);text-align:left;transition:.15s;position:relative;cursor:pointer}
+.chat-item:hover{background:rgba(255,255,255,.04)}
+.chat-item.active{background:var(--card);border-color:var(--border);box-shadow:0 4px 12px rgba(0,0,0,.2)}
+.chat-item .ci-icon{font-size:15px;opacity:.85;flex:none}
+.chat-item .ci-info{flex:1;min-width:0}
+.chat-item .ci-title{font-size:13.5px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chat-item .ci-date{font-size:11px;color:var(--muted);margin-top:2px}
+.chat-item .ci-del{opacity:0;background:transparent;border:0;color:var(--muted);padding:4px 6px;border-radius:6px;font-size:13px;transition:.15s}
+.chat-item:hover .ci-del,.chat-item.active .ci-del{opacity:1}
+.chat-item .ci-del:hover{color:var(--red);background:rgba(244,63,94,.12)}
+
+.sb-foot{padding:12px 14px calc(12px + var(--sb));border-top:1px solid var(--border);display:flex;gap:8px}
+.sb-foot button{flex:1;padding:9px;border-radius:11px;border:1px solid var(--border);background:var(--card);color:var(--text);font-size:12.5px;transition:.15s}
+.sb-foot button:hover{border-color:var(--accent)}
+
+.sb-backdrop{display:none;position:fixed;inset:0;background:rgba(2,6,15,.65);backdrop-filter:blur(3px);z-index:15}
+.sb-backdrop.open{display:block}
+
+.app{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;position:relative}
+.app-inner{flex:1;min-height:0;display:flex;flex-direction:column;max-width:920px;width:100%;margin:0 auto}
+
+header{display:flex;align-items:center;gap:10px;padding:calc(10px + var(--st)) 14px 10px;
+  background:rgba(15,23,42,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.menu-btn{display:none;width:38px;height:38px;border-radius:12px;border:1px solid var(--border);background:var(--card);
+  color:var(--text);font-size:18px;place-items:center;flex:none}
+.logo{width:38px;height:38px;flex:none}
+.titles{flex:1;min-width:0}
+.titles h1{margin:0;font-size:17px;letter-spacing:.12em;font-weight:700;display:flex;align-items:center;gap:8px}
+.titles p{margin:1px 0 0;font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.status{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted);white-space:nowrap}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--green);box-shadow:0 0 0 0 rgba(52,211,153,.6);animation:pulse 2s infinite}
+.status.busy .dot{background:var(--accent);animation-duration:.9s}
+.status.listen .dot{background:var(--red);animation-duration:.7s}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(56,189,248,.55)}70%{box-shadow:0 0 0 9px rgba(56,189,248,0)}100%{box-shadow:0 0 0 0 rgba(56,189,248,0)}}
+
+.install-btn{
+  display:none;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:999px;
+  border:1px solid rgba(56,189,248,.45);
+  background:linear-gradient(135deg,rgba(37,99,235,.28),rgba(139,92,246,.28));
+  color:#fff;font-size:12.5px;font-weight:600;white-space:nowrap;flex:none;transition:.2s
+}
+.install-btn:hover{border-color:var(--accent);box-shadow:0 0 16px rgba(56,189,248,.25)}
+.install-btn.show{display:inline-flex}
+
+.icon-btn{width:38px;height:38px;border-radius:50%;border:1px solid var(--border);background:var(--card);
+  color:var(--text);font-size:16px;display:grid;place-items:center;transition:.2s;flex:none}
+.icon-btn:hover{border-color:var(--accent);transform:rotate(25deg)}
+.line{height:2px;background:linear-gradient(90deg,var(--accent),var(--violet),var(--accent));
+  background-size:200% 100%;animation:flow 6s linear infinite}
+@keyframes flow{to{background-position:200% 0}}
+
+.chat{flex:1;overflow-y:auto;padding:14px 14px 10px;scroll-behavior:smooth;overscroll-behavior:contain}
+.chat::-webkit-scrollbar{width:6px}
+.chat::-webkit-scrollbar-thumb{background:var(--border);border-radius:6px}
+
+.empty-state{margin:auto;text-align:center;padding:28px 16px;max-width:540px;animation:pop .4s ease}
+.empty-state h2{margin:0 0 8px;font-size:22px;background:linear-gradient(135deg,#fff,var(--accent));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.empty-state p{margin:0 0 20px;color:var(--muted);font-size:14px;line-height:1.5}
+.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;text-align:left}
+.q-card{background:rgba(23,32,54,.75);border:1px solid var(--border);border-radius:16px;padding:13px;color:var(--text);transition:.2s}
+.q-card:hover{border-color:var(--accent);transform:translateY(-2px);background:var(--card-hover)}
+.q-card b{display:block;font-size:13.5px;margin-bottom:3px;color:var(--accent)}
+.q-card span{font-size:12px;color:var(--muted)}
+
+.msg{display:flex;flex-direction:column;margin:12px 0;animation:pop .32s cubic-bezier(.2,.8,.2,1) both;max-width:100%}
+.msg.user{align-items:flex-end}
+.msg.bot,.msg.sys{align-items:flex-start}
+@keyframes pop{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+.who{font-size:10.5px;font-weight:700;letter-spacing:.06em;color:var(--muted);margin:0 10px 4px;display:flex;align-items:center;gap:6px}
+.bubble{max-width:min(88%,700px);padding:12px 16px;border-radius:20px;line-height:1.55;font-size:15.5px;
+  word-wrap:break-word;overflow-wrap:anywhere;position:relative}
+.user .bubble{background:linear-gradient(135deg,#2563eb,#7c3aed);color:#fff;border-bottom-right-radius:6px;
+  box-shadow:0 6px 20px rgba(37,99,235,.25)}
+.bot .bubble{background:var(--card);border:1px solid var(--border);border-bottom-left-radius:6px}
+.sys .bubble{background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.25);color:var(--amber);border-bottom-left-radius:6px}
+
+.msg-img{display:block;max-width:270px;max-height:240px;border-radius:12px;margin-bottom:8px;cursor:zoom-in;
+  border:1px solid rgba(255,255,255,.15);object-fit:cover}
+
+.msg-actions{display:flex;gap:6px;margin:5px 8px 0;opacity:.75;transition:.15s;flex-wrap:wrap}
+.msg:hover .msg-actions{opacity:1}
+.act-btn{background:rgba(23,32,54,.85);border:1px solid var(--border);color:var(--muted);border-radius:8px;
+  padding:3px 9px;font-size:11px;display:inline-flex;align-items:center;gap:4px;transition:.15s}
+.act-btn:hover{border-color:var(--accent);color:var(--text)}
+
+.bubble a{color:var(--accent)}
+.bubble code{background:rgba(148,163,184,.16);padding:1px 6px;border-radius:6px;
+  font-family:ui-monospace,Consolas,Menlo,monospace;font-size:.9em}
+.caret{display:inline-block;width:8px;height:1.05em;margin-left:2px;background:var(--accent);
+  vertical-align:text-bottom;animation:blink .8s steps(1) infinite;border-radius:2px}
+@keyframes blink{50%{opacity:0}}
+.dots{display:inline-flex;gap:5px;padding:5px 2px}
+.dots i{width:8px;height:8px;border-radius:50%;background:var(--accent);animation:bounce 1.1s infinite}
+.dots i:nth-child(2){animation-delay:.15s;background:#6d9cf7}
+.dots i:nth-child(3){animation-delay:.3s;background:var(--violet)}
+@keyframes bounce{0%,60%,100%{transform:translateY(0);opacity:.5}30%{transform:translateY(-7px);opacity:1}}
+
+.code{margin:8px 0;border:1px solid var(--border);border-radius:12px;overflow:hidden;background:#0b1222}
+.code-h{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;
+  background:#101a30;font-size:11.5px;color:var(--muted)}
+.code-h button{background:transparent;border:1px solid var(--border);color:var(--text);border-radius:8px;
+  padding:3px 9px;margin-left:6px;font-size:11.5px;transition:.15s}
+.code-h button:hover{border-color:var(--accent);color:var(--accent)}
+.code pre{margin:0;padding:12px;overflow-x:auto;font-size:12.8px;line-height:1.5}
+.code pre code{background:none;padding:0;font-size:inherit;white-space:pre}
+
+.dock{padding:8px 12px calc(12px + var(--sb));background:rgba(10,15,28,.82);backdrop-filter:blur(14px);
+  -webkit-backdrop-filter:blur(14px);border-top:1px solid rgba(36,50,77,.5)}
+.chips{display:flex;gap:7px;overflow-x:auto;padding:2px 2px 9px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--border);background:var(--card);color:var(--text);border-radius:999px;
+  padding:6px 13px;font-size:12.5px;transition:.18s}
+.chip:hover,.chip:active{border-color:var(--accent);transform:translateY(-1px);background:var(--card-hover)}
+
+.img-preview-bar{display:none;align-items:center;gap:10px;padding:8px 12px;margin-bottom:8px;
+  background:var(--card);border:1px solid var(--border);border-radius:16px;animation:pop .2s ease}
+.img-preview-bar.show{display:flex}
+.img-preview-bar img{width:54px;height:54px;object-fit:cover;border-radius:10px;border:1px solid var(--accent)}
+.img-preview-bar .ip-info{flex:1;min-width:0;font-size:12.5px}
+.img-preview-bar .ip-name{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.img-preview-bar .ip-size{color:var(--muted);font-size:11px}
+.img-preview-bar .ip-rm{width:28px;height:28px;border-radius:50%;border:0;background:rgba(244,63,94,.2);color:var(--red);font-size:14px}
+
+.row{display:flex;align-items:flex-end;gap:8px}
+.attach-btn{flex:none;width:46px;height:46px;border-radius:50%;border:1px solid var(--border);background:var(--card);
+  color:var(--text);font-size:19px;display:grid;place-items:center;transition:.15s}
+.attach-btn:hover{border-color:var(--accent);color:var(--accent)}
+.field{flex:1;background:var(--card);border:1px solid var(--border);border-radius:24px;transition:.2s}
+.field:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px rgba(56,189,248,.15)}
+textarea{display:block;width:100%;border:0;outline:0;background:transparent;color:var(--text);resize:none;
+  font:inherit;font-size:15.5px;line-height:1.4;padding:11px 16px;max-height:140px}
+textarea::placeholder{color:var(--muted)}
+.round{flex:none;width:46px;height:46px;border-radius:50%;border:0;display:grid;place-items:center;
+  font-size:19px;color:#06101f;transition:transform .15s,box-shadow .2s,background .2s}
+.round:active{transform:scale(.92)}
+.mic{background:var(--green)}
+.mic.on{background:var(--red);color:#fff;animation:ring 1.1s infinite}
+@keyframes ring{0%{box-shadow:0 0 0 0 rgba(244,63,94,.6)}100%{box-shadow:0 0 0 16px rgba(244,63,94,0)}}
+.send{background:linear-gradient(135deg,var(--accent),var(--violet));color:#fff}
+.send:hover{box-shadow:0 6px 18px rgba(139,92,246,.4)}
+.send:disabled{opacity:.45}
+
+.drop-zone{position:fixed;inset:0;z-index:50;background:rgba(10,15,28,.88);backdrop-filter:blur(8px);
+  display:none;place-items:center;border:3px dashed var(--accent);margin:14px;border-radius:24px}
+.drop-zone.active{display:grid}
+.drop-zone div{text-align:center;font-size:20px;font-weight:600;color:var(--accent)}
+
+.lightbox{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.88);display:none;place-items:center;padding:20px;cursor:zoom-out}
+.lightbox.open{display:grid}
+.lightbox img{max-width:95%;max-height:92vh;border-radius:14px;box-shadow:0 10px 40px rgba(0,0,0,.6)}
+
+.sheet-bg{position:fixed;inset:0;z-index:30;background:rgba(2,6,15,.65);backdrop-filter:blur(4px);
+  display:none;align-items:flex-end;justify-content:center}
+.sheet-bg.open{display:flex;animation:fade .2s}
+@keyframes fade{from{opacity:0}}
+.sheet{width:100%;max-width:520px;background:var(--panel);border:1px solid var(--border);
+  border-radius:24px 24px 0 0;padding:20px 20px calc(20px + var(--sb));animation:up .3s cubic-bezier(.2,.8,.2,1)}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.sheet h2{margin:0 0 14px;font-size:17px}
+.sheet label{display:block;font-size:12px;color:var(--muted);margin:12px 0 5px}
+.sheet input,.sheet select{width:100%;background:var(--card);border:1px solid var(--border);color:var(--text);
+  border-radius:12px;padding:11px 13px;font-size:15px;outline:0}
+.sheet input:focus,.sheet select:focus{border-color:var(--accent)}
+.sheet .btns{display:flex;gap:10px;margin-top:18px}
+.btn{flex:1;border-radius:12px;border:1px solid var(--border);background:var(--card);color:var(--text);padding:11px;font-size:14px}
+.btn.primary{background:linear-gradient(135deg,var(--accent),var(--violet));border:0;color:#fff;font-weight:600}
+.btn.danger{color:var(--red)}
+
+@media(max-width:860px){
+  .sidebar{position:fixed;top:0;bottom:0;left:0;transform:translateX(-100%)}
+  .sidebar.open{transform:translateX(0)}
+  .sb-close{display:grid;place-items:center}
+  .menu-btn{display:grid}
+}
+@media(max-width:540px){
+  .cards{grid-template-columns:1fr}
+  .install-btn{padding:0 10px;font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important}}
+</style>
+</head>
+<body>
+<div class="aurora"><div class="blob b1"></div><div class="blob b2"></div></div>
+
+<div class="drop-zone" id="dropZone"><div>📷 Rasmni shu yerga tashlang</div></div>
+<div class="lightbox" id="lightbox"><img id="lightboxImg" src="" alt=""></div>
+<div class="sb-backdrop" id="sbBackdrop"></div>
+
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="sb-top">
+      <button class="new-chat-btn" id="newChatBtn"><span>＋</span> Yangi suhbat</button>
+      <button class="sb-close" id="sbClose" aria-label="Yopish">✕</button>
+    </div>
+    <div class="chat-list" id="chatList"></div>
+    <div class="sb-foot">
+      <button id="exportBtn" title="Joriy suhbatni yuklab olish">📥 Eksport</button>
+      <button id="clearAllChatsBtn" style="color:var(--red)" title="Barcha suhbatlarni o'chirish">🗑 Tozalash</button>
+    </div>
+  </aside>
+
+  <div class="app">
+    <div class="app-inner">
+      <header>
+        <button class="menu-btn" id="menuBtn" aria-label="Suhbatlar">☰</button>
+        <img class="logo" src="/icon.svg" alt="" onerror="this.style.display='none'">
+        <div class="titles">
+          <h1>AURIUS</h1>
+          <p id="chatSubtitle">Yangi suhbat</p>
+        </div>
+        <div class="status" id="status"><span class="dot"></span><span id="statusText">tayyor</span></div>
+        <button class="install-btn" id="installBtn" aria-label="Ilovani o'rnatish" title="Ilovani qurilmaga o'rnatish">⬇ O'rnatish</button>
+        <button class="icon-btn" id="settingsBtn" aria-label="Sozlamalar">⚙</button>
+      </header>
+      <div class="line"></div>
+
+      <main class="chat" id="chat" aria-live="polite"></main>
+
+      <div class="dock">
+        <div class="chips" id="chips">
+          <button class="chip" data-t="youtube'da ">🎬 YouTube</button>
+          <button class="chip" data-t="google'da ">🔎 Google</button>
+          <button class="chip" data-t="wikipedia ">📚 Wikipedia</button>
+          <button class="chip" data-t="kod yoz: ">⌨ Kod yoz</button>
+          <button class="chip" data-t="O'zbek tiliga tarjima qil: ">🌐 Tarjima</button>
+          <button class="chip" data-send="soat nechchi">🕒 Soat</button>
+          <button class="chip" data-send="telegram och">✈ Telegram</button>
+          <button class="chip" data-send="gmail och">✉ Gmail</button>
+          <button class="chip" data-send="diagnostika">🩺 Diagnostika</button>
+          <button class="chip" data-send="telefonni tekshir">📱 Telefon</button>
+          <button class="chip" data-send="kompyuterni tekshir">💻 Kompyuter</button>
+          <button class="chip" data-send="yordam">🛠 Buyruqlar</button>
+        </div>
+
+        <div class="img-preview-bar" id="imgPreviewBar">
+          <img id="imgPreviewThumb" src="" alt="Preview">
+          <div class="ip-info">
+            <div class="ip-name" id="imgPreviewName">rasm.png</div>
+            <div class="ip-size" id="imgPreviewSize">Tayyor</div>
+          </div>
+          <button class="ip-rm" id="imgRemoveBtn" aria-label="Rasmni olib tashlash">✕</button>
+        </div>
+
+        <div class="row">
+          <input type="file" id="fileInput" accept="image/*" hidden>
+          <button class="attach-btn" id="attachBtn" title="Rasm yuklash" aria-label="Rasm yuklash">📎</button>
+          <div class="field">
+            <textarea id="input" rows="1" placeholder="Savol yozing, rasm tashlang yoki buyruq bering..." enterkeyhint="send"></textarea>
+          </div>
+          <button class="round mic" id="mic" aria-label="Gapirish">🎤</button>
+          <button class="round send" id="send" aria-label="Yuborish">➤</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="sheet-bg" id="sheetBg">
+  <div class="sheet" role="dialog" aria-label="Sozlamalar">
+    <h2>⚙ Sozlamalar</h2>
+    <div id="sheetNote" style="font-size:13px;color:var(--amber);display:none;margin-bottom:6px"></div>
+    <label for="codeInput">Kirish kodi (agar serverda o'rnatilgan bo'lsa)</label>
+    <input id="codeInput" type="password" autocomplete="off" placeholder="Kod">
+    <label for="langSel">Ovoz va talaffuz tili</label>
+    <select id="langSel">
+      <option value="uz-UZ">O'zbekcha</option>
+      <option value="ru-RU">Русский</option>
+      <option value="en-US">English</option>
+    </select>
+    <label for="sysPromptInput">Shaxsiy ko'rsatma (System Prompt - ixtiyoriy)</label>
+    <input id="sysPromptInput" type="text" placeholder="Masalan: Javoblarni qisqa va aniq yoz">
+    <label for="agentUrlInput">Agent manzili (bo'sh qoldirsangiz o'zi aniqlaydi)</label>
+    <input id="agentUrlInput" type="text" autocomplete="off" placeholder="http://localhost:3000">
+    <label for="agentTokenInput">Agent kaliti (kompyuterda server.js chiqargan)</label>
+    <input id="agentTokenInput" type="password" autocomplete="off" placeholder="AGENT KALITI">
+    <button class="btn" id="agentTestBtn" type="button" style="margin-top:8px">🔌 Ulanishni tekshirish</button>
+    <div id="agentTestOut" style="font-size:13px;margin-top:6px;white-space:pre-wrap"></div>
+    <div class="btns">
+      <button class="btn danger" id="clearCurrentBtn">Joriy chatni tozalash</button>
+      <button class="btn primary" id="saveBtn">Saqlash</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const chat = $("#chat"), input = $("#input"), sendBtn = $("#send"), micBtn = $("#mic");
+  const statusEl = $("#status"), statusText = $("#statusText"), chatSubtitle = $("#chatSubtitle");
+  const sidebar = $("#sidebar"), sbBackdrop = $("#sbBackdrop"), chatListEl = $("#chatList");
+  const fileInput = $("#fileInput"), imgPreviewBar = $("#imgPreviewBar");
+
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (_) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} },
+  };
+
+  let sessions = store.get("aurius_sessions", []);
+  const legacyHistory = store.get("aurius_history", null);
+  if (legacyHistory && legacyHistory.length && !sessions.length) {
+    sessions.push({
+      id: "chat_" + Date.now(),
+      title: legacyHistory[0].text.slice(0, 32) || "Avvalgi suhbat",
+      updatedAt: Date.now(),
+      messages: legacyHistory
+    });
+    localStorage.removeItem("aurius_history");
+  }
+
+  let activeId = store.get("aurius_active_id", sessions[0]?.id || null);
+  let voiceLang = store.get("aurius_lang", "uz-UZ");
+  let accessCode = store.get("aurius_code", "");
+  let customSystem = store.get("aurius_sys", "");
+  let busy = false, listening = false;
+  let pendingImage = null;
+
+  function saveSessions() {
+    store.set("aurius_sessions", sessions.slice(0, 30));
+    store.set("aurius_active_id", activeId);
+  }
+
+  function getActiveSession() {
+    let s = sessions.find(x => x.id === activeId);
+    if (!s) {
+      s = { id: "chat_" + Date.now(), title: "Yangi suhbat", updatedAt: Date.now(), messages: [] };
+      sessions.unshift(s);
+      activeId = s.id;
+      saveSessions();
+    }
+    return s;
+  }
+
+  function createNewChat() {
+    const existingEmpty = sessions.find(s => s.messages.length === 0);
+    if (existingEmpty) {
+      switchChat(existingEmpty.id);
+      closeSidebar();
+      return;
+    }
+    const s = { id: "chat_" + Date.now(), title: "Yangi suhbat", updatedAt: Date.now(), messages: [] };
+    sessions.unshift(s);
+    activeId = s.id;
+    saveSessions();
+    renderChatList();
+    renderActiveChat();
+    closeSidebar();
+    input.focus();
+  }
+
+  function switchChat(id) {
+    activeId = id;
+    saveSessions();
+    renderChatList();
+    renderActiveChat();
+  }
+
+  function deleteChat(id, e) {
+    e.stopPropagation();
+    sessions = sessions.filter(s => s.id !== id);
+    if (activeId === id) activeId = sessions[0]?.id || null;
+    saveSessions();
+    renderChatList();
+    renderActiveChat();
+  }
+
+  function formatDate(ts) {
+    const d = new Date(ts);
+    return d.toLocaleTimeString("uz-UZ", { hour: "2-digit", minute: "2-digit" }) + " · " +
+           d.toLocaleDateString("uz-UZ", { day: "2-digit", month: "2-digit" });
+  }
+
+  function renderChatList() {
+    chatListEl.innerHTML = "";
+    sessions.forEach(s => {
+      const btn = document.createElement("div");
+      btn.className = "chat-item" + (s.id === activeId ? " active" : "");
+      btn.innerHTML = `
+        <span class="ci-icon">💬</span>
+        <div class="ci-info">
+          <div class="ci-title">${esc(s.title)}</div>
+          <div class="ci-date">${formatDate(s.updatedAt)} ·${s.messages.length} xabar</div>
+        </div>
+        <button class="ci-del" title="O'chirish">🗑</button>
+      `;
+      btn.addEventListener("click", () => { switchChat(s.id); closeSidebar(); });
+      btn.querySelector(".ci-del").addEventListener("click", (e) => deleteChat(s.id, e));
+      chatListEl.appendChild(btn);
+    });
+  }
+
+  const esc = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+  function inline(p) {
+    let h = esc(p);
+    h = h.replace(/`([^`\n]+)`/g, "<code>$1</code>");
+    h = h.replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>");
+    h = h.replace(/(https?:\/\/[^\s<]+[^\s<.,;:!?)\]])/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
+    return h.replace(/\n/g, "<br>");
+  }
+
+  function render(text) {
+    const parts = text.split("```");
+    let html = "";
+    parts.forEach((p, i) => {
+      if (i % 2 === 0) { const t = parts.length > 1 ? p.replace(/^\n+|\n+$/g, "") : p; html += inline(t); return; }
+      let lang = "", code = p;
+      const nl = p.indexOf("\n");
+      if (nl >= 0 && /^[\w+#.\-]{0,20}$/.test(p.slice(0, nl).trim())) {
+        lang = p.slice(0, nl).trim(); code = p.slice(nl + 1);
+      }
+      html += `<div class="code"><div class="code-h"><span>${esc(lang || "kod")}</span><span>` +
+        `<button data-act="copy">Nusxa</button><button data-act="dl">Yuklab olish</button></span></div>` +
+        `<pre><code>${esc(code.replace(/\n$/, ""))}</code></pre></div>`;
+    });
+    return html;
+  }
+
+  const EXT = { python: "py", py: "py", javascript: "js", js: "js", typescript: "ts", ts: "ts", html: "html",
+    css: "css", json: "json", java: "java", cpp: "cpp", c: "c", csharp: "cs", cs: "cs", bash: "sh", sh: "sh",
+    sql: "sql", php: "php", go: "go", rust: "rs", kotlin: "kt", swift: "swift", markdown: "md", md: "md" };
+
+  function nearBottom() { return chat.scrollHeight - chat.scrollTop - chat.clientHeight < 140; }
+  function toBottom(force) { if (force || nearBottom()) chat.scrollTop = chat.scrollHeight; }
+
+  function setStatus() {
+    statusEl.className = "status" + (listening ? " listen" : busy ? " busy" : "");
+    statusText.textContent = listening ? "eshityapman..." : busy ? "o'ylayapti..." : "tayyor";
+    sendBtn.disabled = busy;
+  }
+
+  function processImageFile(file) {
+    if (!file || !file.type.startsWith("image/")) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        const maxDim = 1280;
+        let w = img.width, h = img.height;
+        if (w > maxDim || h > maxDim) {
+          if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+          else { w = Math.round(w * maxDim / h); h = maxDim; }
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = w; canvas.height = h;
+        canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+        const compressed = canvas.toDataURL("image/jpeg", 0.82);
+
+        pendingImage = {
+          dataUrl: compressed,
+          name: file.name || "rasm.jpg",
+          size: Math.round((compressed.length * 3) / 4 / 1024) + " KB"
+        };
+        $("#imgPreviewThumb").src = compressed;
+        $("#imgPreviewName").textContent = pendingImage.name;
+        $("#imgPreviewSize").textContent = pendingImage.size;
+        imgPreviewBar.classList.add("show");
+        input.focus();
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function clearPendingImage() {
+    pendingImage = null;
+    fileInput.value = "";
+    imgPreviewBar.classList.remove("show");
+  }
+
+  $("#attachBtn").addEventListener("click", () => fileInput.click());
+  fileInput.addEventListener("change", (e) => { if (e.target.files[0]) processImageFile(e.target.files[0]); });
+  $("#imgRemoveBtn").addEventListener("click", clearPendingImage);
+
+  document.addEventListener("paste", (e) => {
+    const items = e.clipboardData?.items;
+    if (!items) return;
+    for (const item of items) {
+      if (item.type.startsWith("image/")) {
+        e.preventDefault();
+        processImageFile(item.getAsFile());
+        break;
+      }
+    }
+  });
+
+  const dropZone = $("#dropZone");
+  let dragCounter = 0;
+  document.addEventListener("dragenter", (e) => {
+    if (e.dataTransfer?.types?.includes("Files")) { dragCounter++; dropZone.classList.add("active"); }
+  });
+  document.addEventListener("dragleave", () => {
+    dragCounter--; if (dragCounter <= 0) { dragCounter = 0; dropZone.classList.remove("active"); }
+  });
+  document.addEventListener("dragover", (e) => e.preventDefault());
+  document.addEventListener("drop", (e) => {
+    e.preventDefault(); dragCounter = 0; dropZone.classList.remove("active");
+    if (e.dataTransfer?.files?.[0]) processImageFile(e.dataTransfer.files[0]);
+  });
+
+  const lightbox = $("#lightbox"), lightboxImg = $("#lightboxImg");
+  lightbox.addEventListener("click", () => lightbox.classList.remove("open"));
+
+  function renderActiveChat() {
+    const session = getActiveSession();
+    chatSubtitle.textContent = session.title;
+    chat.innerHTML = "";
+
+    if (!session.messages.length) {
+      chat.innerHTML = `
+        <div class="empty-state">
+          <h2>Salom! Men Aurius ✨</h2>
+          <p>Nursulton Maxmudjonov yaratgan shaxsiy AI yordamchi. Savol bering, kod yozdiring yoki rasm yuboring.</p>
+          <div class="cards">
+            <button class="q-card" data-prompt="Menga Python'da Telegram bot shablonini yozib ber">
+              <b>⌨ Kod yozish</b><span>Python, JS, HTML va boshqa tillarda</span>
+            </button>
+            <button class="q-card" data-action="image">
+              <b>📷 Rasm tahlili</b><span>Rasm yuklang va savol bering</span>
+            </button>
+            <button class="q-card" data-prompt="Ingliz tilini o'rganish uchun 7 kunlik reja tuzib ber">
+              <b>🧠 Reja va g'oyalar</b><span>O'qish, loyiha va biznes uchun</span>
+            </button>
+            <button class="q-card" data-prompt="wikipedia Sun'iy intellekt">
+              <b>📚 Tezkor qidiruv</b><span>Wikipedia, Google va YouTube</span>
+            </button>
+          </div>
+        </div>
+      `;
+      chat.querySelectorAll(".q-card").forEach(card => {
+        card.addEventListener("click", () => {
+          if (card.dataset.action === "image") fileInput.click();
+          else send(card.dataset.prompt);
+        });
+      });
+      return;
+    }
+
+    session.messages.forEach((m, idx) => {
+      addMessage(m.role === "user" ? "user" : "bot", m.text, {
+        image: m.image,
+        isLastBot: m.role === "assistant" && idx === session.messages.length - 1
+      });
+    });
+  }
+
+  function addMessage(role, text, opts = {}) {
+    const empty = chat.querySelector(".empty-state");
+    if (empty) empty.remove();
+
+    const wrap = document.createElement("div");
+    wrap.className = "msg " + role;
+    wrap.innerHTML = `<div class="who">${role === "user" ? "SIZ" : role === "sys" ? "TIZIM" : "AURIUS"}</div><div class="bubble"></div>`;
+    const bubble = wrap.querySelector(".bubble");
+    if (opts.file) bubble.dataset.file = opts.file;
+
+    if (opts.image) {
+      const img = document.createElement("img");
+      img.className = "msg-img";
+      img.src = opts.image;
+      img.alt = "Yuklangan rasm";
+      img.addEventListener("click", () => { lightboxImg.src = opts.image; lightbox.classList.add("open"); });
+      bubble.appendChild(img);
+    }
+
+    const contentDiv = document.createElement("div");
+    bubble.appendChild(contentDiv);
+
+    if (role === "bot" || role === "user") {
+      const actions = document.createElement("div");
+      actions.className = "msg-actions";
+      actions.innerHTML = `<button class="act-btn" data-mact="copy">📋 Nusxa</button>`;
+      if (role === "bot") {
+        actions.innerHTML += `<button class="act-btn" data-mact="speak">🔊 O'qish</button>`;
+        if (opts.isLastBot) {
+          actions.innerHTML += `<button class="act-btn" data-mact="regen">🔄 Qayta</button>`;
+        }
+      }
+      actions.querySelector('[data-mact="copy"]').addEventListener("click", (e) => {
+        navigator.clipboard?.writeText(text);
+        flash(e.currentTarget, "✓ Nusxalandi");
+      });
+      actions.querySelector('[data-mact="speak"]')?.addEventListener("click", (e) => speakText(text, e.currentTarget));
+      actions.querySelector('[data-mact="regen"]')?.addEventListener("click", regenerateLast);
+      wrap.appendChild(actions);
+    }
+
+    chat.appendChild(wrap);
+    if (opts.animate) typeInto(contentDiv, text);
+    else contentDiv.innerHTML = render(text);
+    toBottom(true);
+    return bubble;
+  }
+
+  function typeInto(el, text) {
+    let i = 0;
+    const step = Math.max(2, Math.ceil(text.length / 150));
+    (function frame() {
+      i = Math.min(text.length, i + step);
+      const stick = nearBottom();
+      el.innerHTML = render(text.slice(0, i)) + (i < text.length ? '<span class="caret"></span>' : "");
+      if (stick) chat.scrollTop = chat.scrollHeight;
+      if (i < text.length) setTimeout(frame, 16);
+    })();
+  }
+
+  function speakText(raw, btn) {
+    if (!("speechSynthesis" in window)) return;
+    if (speechSynthesis.speaking) {
+      speechSynthesis.cancel();
+      btn.textContent = "🔊 O'qish";
+      return;
+    }
+    const cleanTxt = raw
+      .replace(/```[\s\S]*?```/g, " kod bloki ")
+      .replace(/[*#`]/g, "")
+      .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, "");
+    const u = new SpeechSynthesisUtterance(cleanTxt);
+    u.lang = voiceLang;
+    btn.textContent = "⏹ To'xtatish";
+    u.onend = u.onerror = () => (btn.textContent = "🔊 O'qish");
+    speechSynthesis.speak(u);
+  }
+
+  let thinkingEl = null;
+  function showThinking() {
+    thinkingEl = document.createElement("div");
+    thinkingEl.className = "msg bot";
+    thinkingEl.innerHTML = '<div class="who">AURIUS</div><div class="bubble"><span class="dots"><i></i><i></i><i></i></span></div>';
+    chat.appendChild(thinkingEl);
+    toBottom(true);
+  }
+  function hideThinking() { if (thinkingEl) { thinkingEl.remove(); thinkingEl = null; } }
+
+  chat.addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-act]");
+    if (!btn) return;
+    const box = btn.closest(".code");
+    const code = box.querySelector("code").textContent;
+    if (btn.dataset.act === "copy") {
+      (navigator.clipboard ? navigator.clipboard.writeText(code) : Promise.reject()).then(
+        () => flash(btn, "Nusxalandi ✓"), () => flash(btn, "Xato"));
+    } else {
+      const lang = (box.querySelector(".code-h span").textContent || "txt").toLowerCase();
+      const name = btn.closest(".bubble").dataset.file || ("kod." + (EXT[lang] || "txt"));
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([code], { type: "text/plain" }));
+      a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      flash(btn, "Yuklandi ✓");
+    }
+  });
+  function flash(btn, txt) { const o = btn.textContent; btn.textContent = txt; setTimeout(() => (btn.textContent = o), 1400); }
+
+  const SITES = {
+    telegram: "https://web.telegram.org", gmail: "https://mail.google.com", youtube: "https://www.youtube.com",
+    google: "https://www.google.com", maps: "https://maps.google.com", xarita: "https://maps.google.com",
+    instagram: "https://www.instagram.com", facebook: "https://www.facebook.com",
+    whatsapp: "https://web.whatsapp.com", github: "https://github.com", drive: "https://drive.google.com",
+    tarjimon: "https://translate.google.com", wikipedia: "https://uz.wikipedia.org",
+    gemini: "https://gemini.google.com", claude: "https://claude.ai", twitter: "https://x.com",
+  };
+
+  async function wiki(q) {
+    for (const lang of ["uz", "en", "ru"]) {
+      try {
+        const s = await fetch(`https://${lang}.wikipedia.org/w/api.php?action=opensearch&search=${encodeURIComponent(q)}&limit=1&format=json&origin=*`).then((r) => r.json());
+        if (!s[1] || !s[1].length) continue;
+        const title = s[1][0];
+        const r = await fetch(`https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`).then((r) => r.json());
+        if (r.extract) {
+          const link = (r.content_urls && r.content_urls.desktop && r.content_urls.desktop.page) || "";
+          return `**${title}** (Wikipedia/${lang}) 📚\n${r.extract}\n${link}`;
+        }
+      } catch (_) {}
+    }
+    return `Wikipedia'da "${q}" bo'yicha ma'lumot topilmadi.`;
+  }
+
+  function openUrl(url) {
+    const win = window.open(url, "_blank", "noopener,noreferrer");
+    if (!win) {
+      window.location.href = url;
+    }
+  }
+
+  const clean = (s, words) =>
+    s
+      .replace(/[’`ʻʼ]/g, "'")
+      .replace(new RegExp("(?:^|\\s)(?:" + words + ")(?=\\s|$)", "gi"), " ")
+      .replace(/\s+/g, " ")
+      .trim();
+
+  /* ---------------- Qurilma boshqaruvi: kompyuter agenti, ADB, telefon ---------------- */
+  const IS_ANDROID = /android/i.test(navigator.userAgent);
+  const IS_IOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const IS_MOBILE = IS_ANDROID || IS_IOS;
+  let agentUrl = store.get("aurius_agent_url", "");
+  let agentToken = store.get("aurius_agent_token", "");
+
+  function agentBase() {
+    if (agentUrl) return agentUrl.replace(/\/+$/, "");
+    const lan = /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(location.hostname);
+    return lan ? location.origin : "http://localhost:3000";
+  }
+
+  async function agentFetch(path, opts = {}) {
+    const ctl = new AbortController();
+    const to = setTimeout(() => ctl.abort(), opts.timeout || 20000);
+    try {
+      const r = await fetch(agentBase() + path, {
+        method: opts.method || "GET", body: opts.body, signal: ctl.signal,
+        headers: { "Content-Type": "application/json", "x-agent-token": agentToken },
+      });
+      let j = {}; try { j = await r.json(); } catch (_) {}
+      return { ...j, status: r.status };
+    } catch (_) { return { status: 0, ok: false }; }
+    finally { clearTimeout(to); }
+  }
+
+  let agentCache = { t: 0, v: null };
+  async function agentStatus(force) {
+    if (!force && agentCache.v && Date.now() - agentCache.t < 15000) return agentCache.v;
+    const r = await agentFetch("/agent/ping", { timeout: 3500 });
+    const v = r.status === 0 ? { reachable: false }
+      : { reachable: true, authed: !!r.authed, os: r.os, hostname: r.hostname, adb: r.adb };
+    agentCache = { t: Date.now(), v };
+    return v;
+  }
+
+  const AGENT_MISSING =
+    "🔌 **Kompyuter agenti ulanmagan.**\n" +
+    "1) Kompyuterda loyiha papkasida `node server.js` ni ishga tushiring.\n" +
+    "2) Terminalda chiqqan **AGENT KALITI** ni ⚙ Sozlamalar > Agent kaliti ga kiriting.\n" +
+    "3) Telefondan ulanish uchun terminaldagi `http://192.168...` manzilni telefon brauzerida oching (bir xil Wi-Fi).";
+
+  async function agentRun(target, action, extra) {
+    const st = await agentStatus();
+    if (!st.reachable) return { ok: false, msg: AGENT_MISSING };
+    if (!st.authed) return { ok: false, msg: "🔑 Agent kaliti noto'g'ri yoki kiritilmagan. ⚙ Sozlamalar > Agent kaliti." };
+    const r = await agentFetch("/agent/run", { method: "POST", body: JSON.stringify({ target, action, ...extra }), timeout: 30000 });
+    if (r.status === 0) { agentCache.t = 0; return { ok: false, msg: "Agent bilan aloqa uzildi. Kompyuterda server ishlayaptimi?" }; }
+    return r;
+  }
+
+  const bar = (p) => {
+    p = Math.max(0, Math.min(100, Math.round(p || 0)));
+    const n = Math.round(p / 10);
+    return "▓".repeat(n) + "░".repeat(10 - n) + " " + p + "%";
+  };
+  const fmtBat = (b) => !b ? "aniqlanmadi (batareya yo'q bo'lishi mumkin)"
+    : bar(b.percent) + (b.charging ? " ⚡ zaryadlanmoqda" : "") + (b.temp ? " · " + b.temp.toFixed(1) + "°C" : "");
+  const warnBlock = (w) => w && w.length ? "\n\n⚠ **Ogohlantirishlar:**\n" + w.map((x) => "• " + x).join("\n") : "\n\n✅ Muammo topilmadi.";
+
+  function fmtLaptop(d) {
+    return `💻 **Kompyuter: ${d.hostname}**\n` +
+      `Tizim: ${d.platform}\n` +
+      `Protsessor: ${d.cpu.model} (${d.cpu.cores} yadro)\n` +
+      `CPU yuklama: ${bar(d.cpu.usage)}\n` +
+      `RAM: ${bar(d.ram.percent)} (${d.ram.used} / ${d.ram.total})\n` +
+      (d.disk ? `Disk: ${bar(d.disk.percent)} (${d.disk.free} bo'sh / ${d.disk.total})\n` : "") +
+      `Batareya: ${fmtBat(d.battery)}\n` +
+      `Internet: ${d.network.ok ? "ishlayapti ✅ (" + d.network.ms + " ms)" : "yo'q ❌"}\n` +
+      `Ishlash vaqti: ${d.uptime}` + warnBlock(d.warnings);
+  }
+  function fmtPhoneAdb(d) {
+    return `📱 **Telefon: ${d.model}** (Android ${d.android})\n` +
+      `Batareya: ${fmtBat(d.battery)}\n` +
+      (d.ram ? `RAM: ${bar(d.ram.percent)} (${d.ram.used} / ${d.ram.total})\n` : "") +
+      (d.disk ? `Xotira: ${bar(d.disk.percent)} (${d.disk.free} bo'sh / ${d.disk.total})\n` : "") +
+      `Wi-Fi: ${d.wifiOn === true ? "yoqilgan" : d.wifiOn === false ? "o'chiq" : "noma'lum"}` + warnBlock(d.warnings);
+  }
+
+  async function browserDiag() {
+    const n = navigator, w = [];
+    const L = [`${IS_MOBILE ? "📱" : "🖥"} **Shu qurilma (brauzer orqali)**`];
+    L.push("Tizim: " + ((n.userAgentData && n.userAgentData.platform) || n.platform || "?"));
+    L.push(`Ekran: ${screen.width}×${screen.height} (×${window.devicePixelRatio || 1})`);
+    if (n.hardwareConcurrency) L.push("Protsessor yadrolari: " + n.hardwareConcurrency);
+    if (n.deviceMemory) L.push("RAM (taxminan): " + n.deviceMemory + " GB");
+    if (n.getBattery) {
+      try {
+        const b = await Promise.race([n.getBattery(), new Promise((_, rej) => setTimeout(rej, 1500))]);
+        const p = Math.round(b.level * 100);
+        L.push("Batareya: " + bar(p) + (b.charging ? " ⚡ zaryadlanmoqda" : ""));
+        if (!b.charging && p <= 20) w.push(`Batareya kam (${p}%)`);
+      } catch (_) {}
+    } else L.push("Batareya: brauzer bu ma'lumotni bermaydi (iPhone/Safari)");
+    const c = n.connection;
+    L.push("Internet: " + (n.onLine ? "ulangan ✅" : "yo'q ❌") +
+      (c ? ` (${c.effectiveType || "?"}${c.downlink ? ", ~" + c.downlink + " Mbit/s" : ""}${c.rtt ? ", " + c.rtt + " ms" : ""}${c.saveData ? ", trafik tejash yoqilgan" : ""})` : ""));
+    if (!n.onLine) w.push("Internet yo'q");
+    if (n.storage && n.storage.estimate) {
+      try {
+        const e = await n.storage.estimate();
+        if (e.quota) L.push(`Ilova xotirasi: ${(e.usage / 1048576).toFixed(1)} MB ishlatilgan`);
+      } catch (_) {}
+    }
+    L.push("Ovozni tanish: " + (SR ? "bor ✅" : "yo'q ❌"));
+    L.push("Ish rejimi: " + (isStandaloneApp() ? "o'rnatilgan ilova" : "brauzer"));
+    L.push("Suhbatlar soni: " + sessions.length);
+    const t0 = Date.now();
+    try {
+      const r = await fetch("/api/health", { headers: { "x-access-code": accessCode } });
+      const h = await r.json().catch(() => ({}));
+      if (r.status === 401) { L.push("AI server: kirish kodi kerak 🔑"); w.push("Kirish kodi noto'g'ri"); }
+      else if (r.ok) {
+        L.push(`AI server: ${h.keySet ? "kalit bor" : "kalit YO'Q ❌"}, Gemini: ${h.gemini || "tekshirilmadi"}${h.geminiMs ? " (" + h.geminiMs + " ms)" : ""}`);
+        if (!h.ok) w.push(h.error || "AI serverda muammo: " + (h.gemini || ""));
+      } else { L.push("AI server: javob bermadi (" + r.status + ") ❌"); w.push("AI serverga ulanib bo'lmadi"); }
+    } catch (_) { L.push("AI server: ulanib bo'lmadi ❌ (" + (Date.now() - t0) + " ms)"); w.push("AI serverga ulanib bo'lmadi"); }
+    return L.join("\n") + warnBlock(w);
+  }
+
+  async function diagnose(scope) {
+    const out = [];
+    const st = await agentStatus(true);
+    const agentOk = st.reachable && st.authed;
+    const adbInfo = agentOk ? st.adb : null;
+    const adbReady = !!(adbInfo && adbInfo.installed && adbInfo.devices.some((d) => d.state === "device"));
+
+    if (scope === "all" || (scope === "phone" && IS_MOBILE)) out.push(await browserDiag());
+    if (scope === "laptop" && !IS_MOBILE && !agentOk) out.push(await browserDiag());
+
+    if (scope === "laptop" || scope === "all") {
+      if (agentOk) {
+        const r = await agentRun("laptop", "diagnostics");
+        out.push(r.ok ? fmtLaptop(r.data) : "💻 Kompyuter: " + r.msg);
+      } else if (scope === "laptop") out.push(st.reachable ? "🔑 Agent kaliti noto'g'ri yoki kiritilmagan (⚙ Sozlamalar)." : AGENT_MISSING);
+      else out.push("💻 Kompyuter agenti ulanmagan - kompyuter diagnostikasi o'tkazib yuborildi (⚙ Sozlamalar > Agent).");
+    }
+    if ((scope === "phone" && !IS_MOBILE) || scope === "all") {
+      if (adbReady) {
+        const r = await agentRun("phone", "diagnostics");
+        out.push(r.ok ? fmtPhoneAdb(r.data) : "📱 Telefon: " + r.msg);
+      } else if (scope === "phone") {
+        if (!agentOk) out.push(st.reachable ? "🔑 Agent kaliti noto'g'ri yoki kiritilmagan." : AGENT_MISSING);
+        else if (adbInfo && !adbInfo.installed) out.push("📱 ADB o'rnatilmagan. Android platform-tools o'rnating (README'dagi «Telefonni boshqarish» bo'limi).");
+        else out.push("📱 Telefon ADB orqali topilmadi: USB bilan ulang, «USB debugging»ni yoqing va ekrandagi ruxsatni tasdiqlang.");
+      }
+    }
+    if (scope === "phone" && IS_MOBILE) out.push("ℹ Telefonni chuqur tekshirish va boshqarish uchun kompyuterga ulang (ADB) va kompyuterdagi Aurius'dan «telefonni tekshir» deng.");
+    return out.join("\n\n──────────\n\n");
+  }
+
+  /* --- telefon (brauzer) ilovalarni ochish: URL sxemalari / Android intent --- */
+  const APP_LINKS = {
+    telegram: { pkg: "org.telegram.messenger", scheme: "tg", host: "", ios: "tg://", web: SITES.telegram },
+    whatsapp: { pkg: "com.whatsapp", scheme: "whatsapp", host: "", ios: "whatsapp://", web: SITES.whatsapp },
+    youtube: { pkg: "com.google.android.youtube", scheme: "https", host: "www.youtube.com/", ios: "youtube://", web: SITES.youtube },
+    instagram: { pkg: "com.instagram.android", scheme: "https", host: "www.instagram.com/", ios: "instagram://app", web: SITES.instagram },
+    facebook: { pkg: "com.facebook.katana", scheme: "https", host: "www.facebook.com/", ios: "fb://", web: SITES.facebook },
+    gmail: { pkg: "com.google.android.gm", scheme: "https", host: "mail.google.com/", ios: "googlegmail://", web: SITES.gmail },
+    maps: { pkg: "com.google.android.apps.maps", scheme: "https", host: "maps.google.com/", ios: "comgooglemaps://", web: SITES.maps },
+    xarita: { pkg: "com.google.android.apps.maps", scheme: "https", host: "maps.google.com/", ios: "comgooglemaps://", web: SITES.maps },
+    drive: { pkg: "com.google.android.apps.docs", scheme: "https", host: "drive.google.com/", ios: "googledrive://", web: SITES.drive },
+    chrome: { pkg: "com.android.chrome", scheme: "https", host: "www.google.com/", ios: "googlechrome://", web: SITES.google },
+    spotify: { pkg: "com.spotify.music", scheme: "spotify", host: "", ios: "spotify://", web: "https://open.spotify.com" },
+    twitter: { pkg: "com.twitter.android", scheme: "twitter", host: "", ios: "twitter://", web: SITES.twitter },
+    kamera: { androidIntent: "intent:#Intent;action=android.media.action.STILL_IMAGE_CAMERA;end" },
+    sozlamalar: { androidIntent: "intent:#Intent;action=android.settings.SETTINGS;end" },
+    telefon: { url: "tel:" }, sms: { url: "sms:" }, pochta: { url: "mailto:" },
+  };
+
+  function launchApp(a) {
+    if (a.url) { location.href = a.url; return true; }
+    if (IS_ANDROID) {
+      if (a.androidIntent) { location.href = a.androidIntent; return true; }
+      location.href = `intent://${a.host}#Intent;scheme=${a.scheme};package=${a.pkg};S.browser_fallback_url=${encodeURIComponent(a.web || "")};end`;
+      return true;
+    }
+    if (IS_IOS && a.ios) {
+      location.href = a.ios;
+      setTimeout(() => { if (!document.hidden && a.web) openUrl(a.web); }, 1600);
+      return true;
+    }
+    if (a.web) { openUrl(a.web); return true; }
+    return false;
+  }
+
+  const siteKey = (name) => Object.keys(SITES).find((k) => name === k || name.startsWith(k));
+  const appKey = (name) => Object.keys(APP_LINKS).find((k) => name === k || name.startsWith(k));
+
+  function openOnThisPhone(name) {
+    const k = appKey(name);
+    if (k && launchApp(APP_LINKS[k])) return { reply: `📱 ${k} ochilmoqda... 🚀` };
+    const sk = siteKey(name);
+    if (sk) { openUrl(SITES[sk]); return { reply: `${sk} sayti ochilmoqda... 🚀` }; }
+    return {
+      reply: `📱 Brauzer "${name}" ilovasini to'g'ridan-to'g'ri ocha olmaydi (telefon xavfsizlik cheklovi). ` +
+        `Ochadiganlarim: ${Object.keys(APP_LINKS).join(", ")}.\n` +
+        `Istalgan ilovani ochish uchun telefonni kompyuterga ADB bilan ulang va kompyuterdagi Aurius'ga "telefonda ${name} och" deng.`
+    };
+  }
+
+  async function openOn(tgt, name) {
+    if (tgt === "phone") {
+      if (IS_MOBILE) return openOnThisPhone(name);
+      const r = await agentRun("phone", "open", { name });
+      return { reply: (r.ok ? "📱 ✅ " : "📱 ⚠ ") + r.msg };
+    }
+    const r = await agentRun("laptop", "open", { name });
+    if (r.ok) return { reply: "💻 ✅ " + r.msg };
+    const sk = siteKey(name);
+    if (sk) { openUrl(SITES[sk]); return { reply: `💻 Ilova topilmadi, shuning uchun ${sk} saytini ochdim 🚀` }; }
+    return { reply: "💻 ⚠ " + r.msg };
+  }
+
+  async function openGeneric(name) {
+    if (IS_MOBILE) return openOnThisPhone(name);
+    const st = await agentStatus();
+    if (st.reachable) return openOn("laptop", name);
+    const sk = siteKey(name);
+    if (sk) {
+      openUrl(SITES[sk]);
+      return { reply: `${sk} ochilmoqda... 🚀\n(Kompyuter ilovalarini ochish uchun agentni ulang: ⚙ Sozlamalar > Agent)` };
+    }
+    return { reply: `"${name}" ni ochish uchun kompyuter agenti kerak.\n` + AGENT_MISSING };
+  }
+
+  /* --- brauzerning o'zi qila oladigan telefon amallari --- */
+  let torchStream = null;
+  async function torch(on) {
+    if (!on) { if (torchStream) torchStream.getTracks().forEach((t) => t.stop()); torchStream = null; return "🔦 Fonarik o'chirildi"; }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error("Brauzer kamerani qo'llamaydi.");
+    const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+    const track = s.getVideoTracks()[0];
+    const caps = (track.getCapabilities && track.getCapabilities()) || {};
+    if (!caps.torch) { s.getTracks().forEach((t) => t.stop()); throw new Error("Bu qurilma/brauzer fonarikni boshqarishni qo'llamaydi (Android Chrome kerak)."); }
+    await track.applyConstraints({ advanced: [{ torch: true }] });
+    torchStream = s;
+    return "🔦 Fonarik yoqildi";
+  }
+
+  async function mobileNative(low, text) {
+    let m;
+    if (/\bfonar(?:ik|i)?\b/.test(low)) {
+      const off = /(o'chir|ochir|so'ndir|yop)/.test(low);
+      try { return { reply: await torch(!off) }; } catch (e) { return { reply: "🔦 ⚠ " + (e.message || "Fonarik yoqilmadi (kamera ruxsatini bering).") }; }
+    }
+    if (/(vibratsiya|titrat|titra)/.test(low)) {
+      if (navigator.vibrate) { navigator.vibrate([250, 120, 250]); return { reply: "📳 Telefon tebrandi" }; }
+      return { reply: "📳 Bu brauzer vibratsiyani qo'llamaydi (iPhone'da ishlamaydi)." };
+    }
+    if (/(joylashuv|qayerdaman|lokatsiya|geolokatsiya)/.test(low)) {
+      if (!navigator.geolocation) return { reply: "Brauzer joylashuvni qo'llamaydi." };
+      return new Promise((resolve) => navigator.geolocation.getCurrentPosition(
+        (p) => resolve({ reply: `📍 Joylashuv: ${p.coords.latitude.toFixed(5)}, ${p.coords.longitude.toFixed(5)} (±${Math.round(p.coords.accuracy)} m)\nhttps://maps.google.com/?q=${p.coords.latitude},${p.coords.longitude}` }),
+        () => resolve({ reply: "📍 Joylashuvga ruxsat berilmadi yoki aniqlab bo'lmadi." }),
+        { enableHighAccuracy: true, timeout: 10000 }));
+    }
+    if ((m = low.match(/^(?:sms|xabar yubor)\s+(\+?\d[\d\s\-]{5,})\s+(.+)$/))) {
+      const num = m[1].replace(/[\s\-]/g, "");
+      location.href = "sms:" + num + (IS_IOS ? "&" : "?") + "body=" + encodeURIComponent(m[2]);
+      return { reply: `💬 SMS oynasi ochildi (${num}). Yuborish tugmasini o'zingiz bosasiz.` };
+    }
+    if ((m = low.match(/(?:qo'ng'iroq|qongiroq|telefon qil|terib ber|zvonok|call)\D*(\+?\d[\d\s\-()]{5,})/))) {
+      const num = m[1].replace(/[\s\-()]/g, "");
+      location.href = "tel:" + num;
+      return { reply: `📞 ${num} raqami terildi. Qo'ng'iroq tugmasini o'zingiz bosasiz.` };
+    }
+    return null;
+  }
+
+  /* --- ADB orqali kompyuterdan telefonni boshqarish --- */
+  async function phoneCommand(low, text) {
+    const R = (r) => ({ reply: (r.ok ? "📱 ✅ " : "📱 ⚠ ") + (r.msg || "") });
+    const isOn = /(\byoq\b|yoqing|yoqib|yoqish|\bon\b)/.test(low);
+    const isOff = /(o'chir|ochir|\boff\b)/.test(low);
+    let m;
+
+    if (/(skrinshot|skrin shot|ekran rasmi|screenshot)/.test(low)) {
+      if (IS_MOBILE) return { reply: "📱 Brauzer telefon ekranini suratga ola olmaydi. Kompyuterdan ADB ulangan holda ayting." };
+      const r = await agentRun("phone", "screenshot");
+      if (r.ok && r.image) { lightboxImg.src = r.image; lightbox.classList.add("open"); return { reply: "📱 ✅ Skrinshot olindi va ochildi 🖼" }; }
+      return R(r);
+    }
+    const need = () => IS_MOBILE ? { reply: "📱 Bu amal faqat kompyuterdagi Aurius orqali (ADB bilan ulangan telefonda) ishlaydi. Brauzer telefonning tizim sozlamalarini boshqara olmaydi." } : null;
+
+    if (/(bosh ekran|\bhome\b|uyga qayt)/.test(low)) return need() || R(await agentRun("phone", "key", { key: "home" }));
+    if (/\borqaga\b/.test(low)) return need() || R(await agentRun("phone", "key", { key: "orqaga" }));
+    if (/(so'nggi ilovalar|oxirgi ilovalar|recent)/.test(low)) return need() || R(await agentRun("phone", "key", { key: "recent" }));
+    if (/ovoz/.test(low)) {
+      const dir = /(balandla|ko'tar|oshir|baland)/.test(low) ? "up" : /(pasay|kamay|past)/.test(low) ? "down" : (isOff || /(mute|jim)/.test(low)) ? "mute" : null;
+      if (dir) return need() || R(await agentRun("phone", "volume", { dir }));
+    }
+    if (/wi-?fi|vayfay/.test(low) && (isOn || isOff)) return need() || R(await agentRun("phone", "wifi", { on: isOn && !isOff }));
+    if (/bluetooth|blyutuz/.test(low) && (isOn || isOff)) return need() || R(await agentRun("phone", "bluetooth", { on: isOn && !isOff }));
+    if ((m = low.match(/yorqinlik\D*(\d{1,3})/))) return need() || R(await agentRun("phone", "brightness", { percent: +m[1] }));
+    if (/ekran/.test(low) && (isOn || /uyg'ot/.test(low))) return need() || R(await agentRun("phone", "wake"));
+    if (/(ekran.*(o'chir|ochir)|qulfla)/.test(low)) return need() || R(await agentRun("phone", "lock"));
+    if ((m = low.match(/(yuqoriga|pastga|chapga|o'ngga)\s+(?:surish|surib|sur)/))) {
+      const dir = { yuqoriga: "yuqori", pastga: "pastga", chapga: "chap", "o'ngga": "o'ng" }[m[1]];
+      return need() || R(await agentRun("phone", "swipe", { dir }));
+    }
+    if ((m = low.match(/\bbos\s+(\d{1,4})\s+(\d{1,4})/))) return need() || R(await agentRun("phone", "tap", { x: +m[1], y: +m[2] }));
+    if ((m = text.match(/\byoz\s*:\s*(.+)$/i))) return need() || R(await agentRun("phone", "text", { text: m[1] }));
+    if ((m = low.match(/(?:qo'ng'iroq|qongiroq|terib ber|call)\D*(\+?\d[\d\s\-()]{5,})/))) return need() || R(await agentRun("phone", "dial", { number: m[1] }));
+    if ((m = low.match(/(https?:\/\/\S+)/)) && /och/.test(low)) return need() || R(await agentRun("phone", "url", { url: m[1] }));
+    return null;
+  }
+
+  const HELP =
+    "🛠 **Qurilma buyruqlari**\n" +
+    "• `diagnostika` - hamma qurilmani tekshirish; `telefonni tekshir`, `kompyuterni tekshir`\n" +
+    "• `kompyuterda word och`, `telegram och` - kompyuter ilovalari (agent kerak)\n" +
+    "• `telefonda whatsapp och` - telefon ilovalari (telefonning o'zida yoki kompyuter+ADB orqali)\n" +
+    "• Telefonda: `fonarik yoq`, `vibratsiya`, `joylashuv`, `qo'ng'iroq qil +998...`, `sms +998... salom`\n" +
+    "• Kompyuter + ADB: `telefon skrinshot`, `telefon orqaga`, `telefon bosh ekran`, `telefon ovozini ko'tar`, " +
+    "`telefon wifi o'chir`, `telefon yorqinlik 50`, `telefon pastga surish`, `telefon yoz: salom`\n" +
+    "Sozlash: ⚙ Sozlamalar > Agent (README'dagi «Qurilmani boshqarish» bo'limi).";
+
+  async function local(text, hasImage) {
+    if (hasImage) return null;
+    const low = text.toLowerCase().replace(/[’`ʻʼ]/g, "'").trim();
+    let m;
+
+    if (/^[\d\s+\-*/().%^]+$/.test(low) && /[+\-*/%^]/.test(low)) {
+      try {
+        const expr = low.replace(/\^/g, "**");
+        const res = Function('"use strict";return (' + expr + ')')();
+        if (typeof res === "number" && isFinite(res)) return { reply: `Natija: **${res}** ✅` };
+      } catch (_) {}
+    }
+
+    if (/(soat nechchi|soat necha|vaqt nechchi|hozir soat)/.test(low))
+      return { reply: "Hozir soat " + new Date().toLocaleTimeString("uz-UZ", { hour: "2-digit", minute: "2-digit" }) + " 🕒" };
+    if (/(bugun nechinchi|bugungi sana|sana nechchi|bugun qanday kun)/.test(low))
+      return { reply: "Bugungi sana: " + new Date().toLocaleDateString("ru-RU") + " 📅" };
+    if (/^(tarixni|chatni|suhbatni) tozala/.test(low)) { clearCurrentChat(); return { reply: null }; }
+
+    if (/^(yordam|buyruqlar|nima qila olasan|imkoniyatlar|help)\b/.test(low)) return { reply: HELP };
+
+    if (/(diagnostik|tizim holati|qurilma(?:lar)? holati|(?:telefon|kompyuter|noutbuk|laptop)(?:ni|imni|im)?\s+tekshir|batareya|zaryad(?:im)? (?:necha|qancha))/.test(low)) {
+      const scope = /telefon/.test(low) ? "phone" : /(kompyuter|noutbuk|laptop|\bpc\b)/.test(low) ? "laptop" : "all";
+      return { reply: await diagnose(scope) };
+    }
+
+    if ((m = low.match(/^(telefon|kompyuter|noutbuk|laptop|pc)(?:da|dan|ni|ga)?\s+(.+?)\s+(?:och|ochgin|ochib ber|ishga tushir)$/)) && !/^https?:/.test(m[2])) {
+      const nm = clean(m[2], "ilovasini|ilovani|ilovasi|ilova|dasturini|dasturni|saytini|sayt");
+      return await openOn(m[1] === "telefon" ? "phone" : "laptop", nm);
+    }
+
+    if (IS_MOBILE) { const mn = await mobileNative(low, text); if (mn) return mn; }
+    if (/telefon/.test(low)) { const pc = await phoneCommand(low, text); if (pc) return pc; }
+
+    if ((m = low.match(/^(?:kod yoz|code yoz|dastur yoz|kod yozib ber)[:,]?\s*(.+)/))) {
+      return { code: text.slice(text.length - m[1].length) };
+    }
+
+    if (/(?:youtube|yutube|yutub|yt)\b/.test(low)) {
+      if (/^(?:youtube|yutube|yutub|yt)(?:\s+(?:och|ochgin|ochib ber|saytini och))?$/.test(low)) {
+        return await openGeneric("youtube");
+      }
+      const withoutSite = low
+        .replace(/\b(?:youtube|yutube|yutub|yt)(?:'da|'dan|da|dan)?\b/gi, " ")
+        .replace(/\b(?:videoni|videolarni|video|videolar|qo'shiqni|qo'shiq|musiqani|musiqa)\b/gi, " ");
+      const q = clean(withoutSite, "qidir|qidirish|top|topib ber|och|ochgin|ochib ber|qo'y|qo'yib ber|qoy|ko'rsat|ko'rsatib ber|ber|uchun");
+      if (q) {
+        const url = "https://www.youtube.com/results?search_query=" + encodeURIComponent(q);
+        openUrl(url);
+        return { reply: `YouTube'da **"${q}"** qidirilmoqda... 🎬\n${url}` };
+      }
+    }
+
+    if ((m = low.match(/(?:wikipedia|vikipediya)(?:'da|'dan|da|dan)?\s+(.+)/))) {
+      const q = clean(m[1], "qidir|top|haqida|ma'lumot|ber");
+      if (q) return { reply: await wiki(q) };
+    }
+
+    if (/\bgoogle\b/.test(low) && !/^google(?:\s+(?:och|ochgin))?$/.test(low)) {
+      const q = clean(low.replace(/\bgoogle(?:'da|'dan|da|dan)?\b/gi, " "), "qidir|top|och|ochgin|haqida");
+      if (q) {
+        const url = "https://www.google.com/search?q=" + encodeURIComponent(q);
+        openUrl(url);
+        return { reply: `Google'da **"${q}"** qidirilmoqda... 🔎\n${url}` };
+      }
+    }
+
+    if ((m = low.match(/^(?:ilovani\s+)?(.+?)\s+(?:och|ochgin|ochib ber|ishga tushir)$/)) || (m = low.match(/^(?:och|ochgin)\s+(.+)$/))) {
+      const name = clean(m[1], "ilovasini|ilovani|ilovasi|ilova|dasturini|dasturni|saytini|sayt").replace(/(ni|ga)$/, "");
+      return await openGeneric(name);
+    }
+
+    return null;
+  }
+
+  async function askAI(messages, mode, imageDataUrl) {
+    const r = await fetch("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-access-code": accessCode },
+      body: JSON.stringify({
+        messages,
+        mode,
+        image: imageDataUrl || null,
+        systemPrompt: customSystem || undefined
+      }),
+    });
+    let data = {};
+    try { data = await r.json(); } catch (_) {}
+    if (r.status === 401) { openSheet("Kirish kodi kerak. Kodni kiriting va qayta yuboring."); throw new Error(data.error || "Kirish kodi kerak"); }
+    if (!r.ok) throw new Error(data.error || "Server xatosi (" + r.status + ")");
+    return data.text;
+  }
+
+  async function send(raw) {
+    const text = (raw ?? input.value).trim();
+    const imgObj = pendingImage;
+    if ((!text && !imgObj) || busy) return;
+
+    const finalPrompt = text || "Ushbu rasmda nima tasvirlangan? Batafsil tushuntirib ber.";
+    input.value = ""; autosize();
+    clearPendingImage();
+
+    const session = getActiveSession();
+    if (session.messages.length === 0) {
+      session.title = (text ? text.slice(0, 34) : "📷 Rasm tahlili") + (text.length > 34 ? "..." : "");
+      chatSubtitle.textContent = session.title;
+    }
+
+    addMessage("user", finalPrompt, { image: imgObj?.dataUrl });
+    session.messages.push({ role: "user", text: finalPrompt, image: imgObj?.dataUrl || null });
+    session.updatedAt = Date.now();
+    saveSessions();
+    renderChatList();
+
+    busy = true; setStatus(); showThinking();
+
+    let reply = "", file = "", isErr = false;
+    try {
+      const loc = await local(finalPrompt, !!imgObj);
+      if (loc && loc.reply === null) { hideThinking(); busy = false; setStatus(); return; }
+      if (loc && loc.reply) reply = loc.reply;
+      else if (loc && loc.code) {
+        reply = await askAI([{ role: "user", text: "Quyidagi vazifa uchun kod yoz: " + loc.code }], "code");
+        const fm = reply.match(/^\s*FILENAME:\s*([\w\-. ]+)\s*\n/);
+        if (fm) { file = fm[1].trim().replace(/\s+/g, "_"); reply = reply.slice(fm[0].length); }
+      } else {
+        const contextMsgs = session.messages.slice(-10).map(m => ({ role: m.role, text: m.text }));
+        reply = await askAI(contextMsgs, imgObj ? "vision" : "chat", imgObj?.dataUrl);
+      }
+    } catch (e) { reply = e.message || "Xatolik yuz berdi."; isErr = true; }
+
+    hideThinking(); busy = false; setStatus();
+    addMessage(isErr ? "sys" : "bot", reply, { animate: true, file, isLastBot: !isErr });
+    if (!isErr) {
+      session.messages.push({ role: "assistant", text: reply });
+      session.updatedAt = Date.now();
+      saveSessions();
+      renderChatList();
+    }
+  }
+
+  async function regenerateLast() {
+    if (busy) return;
+    const session = getActiveSession();
+    if (session.messages.length < 2) return;
+    if (session.messages[session.messages.length - 1].role === "assistant") {
+      session.messages.pop();
+    }
+    const lastUser = session.messages[session.messages.length - 1];
+    if (!lastUser || lastUser.role !== "user") return;
+    renderActiveChat();
+
+    busy = true; setStatus(); showThinking();
+    let reply = "", isErr = false;
+    try {
+      const contextMsgs = session.messages.slice(-10).map(m => ({ role: m.role, text: m.text }));
+      reply = await askAI(contextMsgs, lastUser.image ? "vision" : "chat", lastUser.image);
+    } catch (e) { reply = e.message || "Xatolik yuz berdi."; isErr = true; }
+
+    hideThinking(); busy = false; setStatus();
+    addMessage(isErr ? "sys" : "bot", reply, { animate: true, isLastBot: !isErr });
+    if (!isErr) {
+      session.messages.push({ role: "assistant", text: reply });
+      session.updatedAt = Date.now();
+      saveSessions();
+    }
+  }
+
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let rec = null;
+  if (!SR) { micBtn.style.opacity = ".45"; }
+  micBtn.addEventListener("click", () => {
+    if (!SR) { addMessage("sys", "Bu brauzer ovozni tanishni qo'llamaydi. Android'da Chrome yoki kompyuterda Chrome/Edge'dan foydalaning."); return; }
+    if (listening) { try { rec.stop(); } catch (_) {} return; }
+    rec = new SR(); rec.lang = voiceLang; rec.interimResults = true; rec.continuous = false;
+    let finalText = "";
+    rec.onstart = () => { listening = true; micBtn.classList.add("on"); micBtn.textContent = "⏹"; setStatus(); };
+    rec.onresult = (e) => {
+      let t = ""; for (const r of e.results) t += r[0].transcript;
+      input.value = t; autosize();
+      if (e.results[e.results.length - 1].isFinal) finalText = t;
+    };
+    rec.onerror = (e) => {
+      const msg = { "not-allowed": "Mikrofonga ruxsat berilmagan. Brauzer sozlamalaridan ruxsat bering.",
+        "no-speech": "Ovoz eshitilmadi.", "network": "Ovozni tanish uchun internet kerak." }[e.error] || "Mikrofon xatosi: " + e.error;
+      addMessage("sys", msg);
+    };
+    rec.onend = () => {
+      listening = false; micBtn.classList.remove("on"); micBtn.textContent = "🎤"; setStatus();
+      if (finalText.trim()) send(finalText);
+    };
+    try { rec.start(); } catch (_) {}
+  });
+
+  function openSidebar() { sidebar.classList.add("open"); sbBackdrop.classList.add("open"); }
+  function closeSidebar() { sidebar.classList.remove("open"); sbBackdrop.classList.remove("open"); }
+  $("#menuBtn").addEventListener("click", openSidebar);
+  $("#sbClose").addEventListener("click", closeSidebar);
+  sbBackdrop.addEventListener("click", closeSidebar);
+  $("#newChatBtn").addEventListener("click", createNewChat);
+
+  $("#exportBtn").addEventListener("click", () => {
+    const s = getActiveSession();
+    if (!s.messages.length) return;
+    const content = `# ${s.title}\n\n` + s.messages.map(m =>
+      `### ${m.role === "user" ? "SIZ" : "AURIUS"}:\n${m.text}\n`
+    ).join("\n---\n\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([content], { type: "text/markdown;charset=utf-8" }));
+    a.download = (s.title.replace(/[^\w\s-]/g, "").trim() || "aurius_suhbat") + ".md";
+    a.click();
+  });
+
+  $("#clearAllChatsBtn").addEventListener("click", () => {
+    if (!confirm("Barcha saqlangan suhbatlar o'chirilsinmi?")) return;
+    sessions = [];
+    activeId = null;
+    saveSessions();
+    renderChatList();
+    renderActiveChat();
+    closeSidebar();
+  });
+
+  function autosize() { input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight, 140) + "px"; }
+  input.addEventListener("input", autosize);
+  const coarse = matchMedia("(pointer: coarse)").matches;
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey && !coarse) { e.preventDefault(); send(); }
+  });
+  sendBtn.addEventListener("click", () => send());
+  $("#chips").addEventListener("click", (e) => {
+    const c = e.target.closest(".chip"); if (!c) return;
+    if (c.dataset.send) send(c.dataset.send);
+    else { input.value = c.dataset.t; input.focus(); autosize(); }
+  });
+
+  const sheetBg = $("#sheetBg");
+  function openSheet(note) {
+    $("#codeInput").value = accessCode;
+    $("#langSel").value = voiceLang;
+    $("#sysPromptInput").value = customSystem;
+    $("#agentUrlInput").value = agentUrl;
+    $("#agentTokenInput").value = agentToken;
+    $("#agentTestOut").textContent = "";
+    const n = $("#sheetNote"); n.style.display = note ? "block" : "none"; n.textContent = note || "";
+    sheetBg.classList.add("open");
+  }
+  const closeSheet = () => sheetBg.classList.remove("open");
+  $("#settingsBtn").addEventListener("click", () => openSheet());
+  sheetBg.addEventListener("click", (e) => { if (e.target === sheetBg) closeSheet(); });
+  $("#saveBtn").addEventListener("click", () => {
+    accessCode = $("#codeInput").value.trim();
+    voiceLang = $("#langSel").value;
+    customSystem = $("#sysPromptInput").value.trim();
+    store.set("aurius_code", accessCode);
+    store.set("aurius_lang", voiceLang);
+    store.set("aurius_sys", customSystem);
+    agentUrl = $("#agentUrlInput").value.trim();
+    agentToken = $("#agentTokenInput").value.trim();
+    store.set("aurius_agent_url", agentUrl);
+    store.set("aurius_agent_token", agentToken);
+    agentCache.t = 0;
+    closeSheet();
+  });
+  $("#agentTestBtn").addEventListener("click", async () => {
+    const out = $("#agentTestOut");
+    agentUrl = $("#agentUrlInput").value.trim();
+    agentToken = $("#agentTokenInput").value.trim();
+    store.set("aurius_agent_url", agentUrl);
+    store.set("aurius_agent_token", agentToken);
+    out.textContent = "Tekshirilmoqda...";
+    const st = await agentStatus(true);
+    if (!st.reachable) out.textContent = "❌ Agent topilmadi (" + agentBase() + "). Kompyuterda `node server.js` ishlayaptimi?";
+    else if (!st.authed) out.textContent = "🔑 Agent bor, lekin kalit noto'g'ri.";
+    else {
+      const devs = st.adb && st.adb.installed ? st.adb.devices.map((d) => d.model || d.serial) : [];
+      out.textContent = `✅ Ulandi: ${st.hostname} (${st.os})\nADB: ` +
+        (!st.adb || !st.adb.installed ? "o'rnatilmagan" : devs.length ? "telefon ulangan - " + devs.join(", ") : "o'rnatilgan, telefon ulanmagan");
+    }
+  });
+
+  function clearCurrentChat() {
+    const s = getActiveSession();
+    s.messages = [];
+    s.title = "Yangi suhbat";
+    saveSessions();
+    renderChatList();
+    renderActiveChat();
+  }
+  $("#clearCurrentBtn").addEventListener("click", () => { clearCurrentChat(); closeSheet(); });
+
+  /* ---------------- PWA To'g'ridan-to'g'ri o'rnatish ---------------- */
+  const installBtn = $("#installBtn");
+  let deferredPrompt = null;
+
+  function isStandaloneApp() {
+    return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+  }
+
+  function updateInstallBtn() {
+    if (!installBtn) return;
+    if (isStandaloneApp()) {
+      installBtn.classList.remove("show");
+      return;
+    }
+    if (deferredPrompt) {
+      installBtn.classList.add("show");
+    }
+  }
+
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    updateInstallBtn();
+  });
+
+  installBtn?.addEventListener("click", async () => {
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      const choice = await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      installBtn.classList.remove("show");
+      if (choice.outcome === "accepted") {
+        addMessage("sys", "Aurius ilovasi telefonga o'rnatilmoqda... 📲", { animate: true });
+      }
+      return;
+    }
+
+    const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    if (isIos) {
+      addMessage("sys", "iPhone/iPad'da o'rnatish uchun Safari pastidagi **Share (Ulashish)** tugmasini bosing va **«Add to Home Screen»** ni tanlang.", { animate: true });
+    } else {
+      addMessage("sys", "Ilovani o'rnatish uchun brauzer menyusidan **«Install app»** yoki **«Add to Home screen»** bandini tanlang.", { animate: true });
+    }
+  });
+
+  window.addEventListener("appinstalled", () => {
+    deferredPrompt = null;
+    installBtn?.classList.remove("show");
+    addMessage("sys", "Aurius ilovasi muvaffaqiyatli o'rnatildi! 🎉", { animate: true });
+  });
+
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
+    });
+  }
+
+  renderChatList();
+  renderActiveChat();
+  setStatus();
+  autosize();
+  updateInstallBtn();
+})();
+</script>
+</body>
+</html>

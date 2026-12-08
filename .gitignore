@@ -1,0 +1,4 @@
+.env
+.agent-token
+node_modules
+.vercel
